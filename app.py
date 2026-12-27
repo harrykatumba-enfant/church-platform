@@ -17,6 +17,7 @@ os.makedirs(DATA_DIR, exist_ok=True)
 FILES = {
     "prayer": os.path.join(DATA_DIR, "form_prayer.json"),
     "membership": os.path.join(DATA_DIR, "form_membership.json"),
+    "testimonies": os.path.join(DATA_DIR, "form_testimonies.json"),
     "volunteer": os.path.join(DATA_DIR, "form_volunteer.json"),
     "announcements": os.path.join(DATA_DIR, "form_announcements.json"),
 }
