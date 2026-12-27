@@ -160,6 +160,22 @@ def main(page: ft.Page):
         notify("Membership application submitted!", COLOR_GREEN)
         rebuild_ui()
 
+    def submit_testimony(e):
+        if not test_name.value or not country_of_residence.value or not test_email.value or not testimonies.value:
+            notify("Please fill in the details below and we will praise and thank God together")
+            return
+        save_json(
+            "testimonies",
+            {"name": test_name.value, "country": country_of_residence.value, "email": test_email.value, "testimonies": testimonies.value}
+        )
+        test_name.value=""
+        country_of_residence.value=""
+        test_email.value=""
+        testimonies.value=""
+
+        notify("Your testimony(testimonies) have been submitted")
+        rebuild_ui()
+        
     def submit_volunteer(e):
         if not vol_name.value:
             notify("Please provide your name", COLOR_PURPLE)
