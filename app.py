@@ -22,7 +22,6 @@ FILES = {
     "announcements": os.path.join(DATA_DIR, "form_announcements.json"),
 }
 
-
 def load_json(key):
     path = FILES.get(key)
     if not path or not os.path.exists(path):
@@ -33,32 +32,30 @@ def load_json(key):
     except json.JSONDecodeError:
         return []
 
-
-def save_json(key, record):
+def write_json(key, data):
     path = FILES.get(key)
-    data = load_json(key)
-    data.append(record)
-
     with open(path, "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4)
 
+
+def save_json(key, record):
+    data = load_json(key)
+    data.append(record)
+    write_json(key, record)
+
 def delete_json_record(key, index):
-    path = FILES.get(key)
     data = load_json(key)
     if 0 <= index < len(data):
         data.pop(index)
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4)
+        write_json(key, data)
         return True
     return False
 
 def update_json_record(key, index, updated_record):
-    path= FILES.get(key)
     data = load_json(key)
     if 0 <= index < len(data):
         data[index] = updated_record
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4)
+        write_json(key, data)
         return True
     return False
 
@@ -67,13 +64,8 @@ def main(page: ft.Page):
     page.bgcolor = COLOR_WHITE
     page.padding = 0
 
-    #useful for limited access
     is_minister = False
-
-    #useful for switching btn tabs
     current_tab = 0
-
-    #search box related variables
     search_query = ""
 
 
@@ -136,93 +128,24 @@ def main(page: ft.Page):
         login_dialog.open = True
         page.show_dialog(login_dialog)
 
-    def submit_prayer(e):
-        if not prayer_name.value or not prayer_country.value or not prayer_email.value or not prayer_req.value:
-            notify("Please fill in the fields", COLOR_PURPLE)
-            return
-        save_json("prayer", {"name": prayer_name.value, "request": prayer_req.value})
-        prayer_name.value = ""
-        prayer_country.value = ""
-        prayer_email.value = ""
-        prayer_req.value = ""
-        notify("Prayer request submitted successfully!", COLOR_GREEN)
-        rebuild_ui()
-
-    def submit_membership(e):
-        if not mem_name.value or not mem_email.value or not mem_phone.value:
-            notify("Please fill in the fields", COLOR_PURPLE)
-            return
-        save_json(
-            "membership",
-            {"name": mem_name.value, "email": mem_email.value, "phone": mem_phone.value},
-        )
-        mem_name.value = ""
-        mem_email.value = ""
-        mem_phone.value = ""
-        notify("Membership application submitted!", COLOR_GREEN)
-        rebuild_ui()
-
-    def submit_testimony(e):
-        if not test_name.value or not country_of_residence.value or not test_email.value or not testimonies.value:
-            notify("Please fill in the details below and we will praise and thank God together")
-            return
-        save_json(
-            "testimonies",
-            {"name": test_name.value, "country": country_of_residence.value, "email": test_email.value, "testimonies": testimonies.value}
-        )
-        test_name.value=""
-        country_of_residence.value=""
-        test_email.value=""
-        testimonies.value=""
-
-        notify("Your testimony(testimonies) have been submitted")
-        rebuild_ui()
-
-    def submit_volunteer(e):
-        if not vol_name.value:
-            notify("Please provide your name", COLOR_PURPLE)
-            return
-        save_json("volunteer", {"name": vol_name.value, "department": vol_dept.value})
-        vol_name.value = ""
-        notify("Volunteer Registration submitted!", COLOR_GREEN)
-        rebuild_ui()
-
-    def submit_contact(e):
-        if not contact_name.value or not contact_email.value or not contact_msg.value:
-            notify("Please complete all contact fields.", COLOR_PURPLE)
-            return
-
-        contact_name.value = ""
-        contact_email.value = ""
-        contact_msg.value = ""
-        notify("Message sent directly to the pastoral team!", COLOR_BLUE)
-
-    def submit_announcement(e):
-        if not anc_title.value or not anc_content.value:
-            notify("Please fill in both the title and content!", COLOR_PURPLE)
-            return
-
-        save_json("announcements", {"title": anc_title.value, "content": anc_content.value})
-        anc_title.value = ""
-        anc_content.value = ""
-        notify("Announcement posted successfully!", COLOR_GREEN)
-        rebuild_ui()
-
     # --- FORM INPUT ---
     prayer_name = ft.TextField(label="Full Name", border_color=COLOR_BLUE)
     prayer_country = ft.TextField(label="Country of Residence", border_color=COLOR_BLUE)
     prayer_email = ft.TextField(label="Email Address", border_color=COLOR_BLUE)
     prayer_req = ft.TextField(
-        label="Prayer Request",
-        multiline=True,
-        min_lines=3,
-        max_lines=5,
-        border_color=COLOR_BLUE,
+        label="Prayer Request", multiline=True, min_lines=3, max_lines=5, border_color=COLOR_BLUE
     )
 
     mem_name = ft.TextField(label="Full Name", border_color=COLOR_BLUE)
     mem_email = ft.TextField(label="Email Address", border_color=COLOR_BLUE)
     mem_phone = ft.TextField(label="Phone Number", border_color=COLOR_BLUE)
+
+    test_name = ft.TextField(label="Name", border_color=COLOR_BLUE)
+    country_of_residence = ft.TextField(label="Country of Residence", border_color=COLOR_BLUE)
+    test_email = ft.TextField(label="Email Address", border_color=COLOR_BLUE)
+    testimonies = ft.TextField(
+        label="Your Testimonies", multiline=True, min_lines=4, max_lines=6, border_color=COLOR_PURPLE
+    )
 
     vol_name = ft.TextField(label="Full Name", border_color=COLOR_BLUE)
     vol_dept = ft.Dropdown(
@@ -236,38 +159,92 @@ def main(page: ft.Page):
         ],
         value="Ushering",
     )
-
+    
     contact_name = ft.TextField(label="Your Name", border_color=COLOR_PURPLE)
     contact_email = ft.TextField(label="Your Email", border_color=COLOR_PURPLE)
     contact_msg = ft.TextField(
-        label="Your Message",
-        multiline=True,
-        min_lines=4,
-        max_lines=6,
-        border_color=COLOR_PURPLE,
+            label="Your Message", multiline=True, min_lines=4, max_lines=6, border_color=COLOR_PURPLE,
     )
-
-    test_name = ft.TextField(label="Name", border_color=COLOR_BLUE)
-    country_of_residence = ft.TextField(label="Country of Residence", border_color=COLOR_BLUE)
-    test_email = ft.TextField(label="Email Address", border_color=COLOR_BLUE)
-    testimonies = ft.TextField(
-        label="Your Testimonies",
-        multiline=True,
-        min_lines=4,
-        max_lines=6,
-        border_color=COLOR_PURPLE
-    )
-
+    
     anc_title = ft.TextField(label="Announcement Title", border_color=COLOR_GOLD)
     anc_content = ft.TextField(
-        label="Details",
-        multiline=True,
-        min_lines=4,
-        max_lines=6,
-        border_color=COLOR_GOLD,
+            label="Details", multiline=True, min_lines=4, max_lines=6, border_color=COLOR_GOLD,
     )
+    
+    def submit_prayer(e):
+        if not all([prayer_name.value, prayer_country.value, prayer_email.value, prayer_req.value]):
+            notify("Please fill in the fields", COLOR_PURPLE)
+            return
+        save_json(
+            "prayer", 
+            {
+                "name": prayer_name.value,
+                "country": prayer_country.value,
+                "email": prayer_email.value,
+                "request": prayer_req.value
+            }
+        )
+        prayer_name.value, prayer_country.value, prayer_email.value, prayer_req.value = ""
+        notify("Prayer request submitted successfully!", COLOR_GREEN)
+        rebuild_ui()
 
-    # --- PERSISTENT DASHBOARD CONTROLS (SO TYPING NEVER LOSES FOCUS) ---
+    def submit_membership(e):
+        if not all([mem_name.value, mem_email.value, mem_phone.value]):
+            notify("Please fill in the fields", COLOR_PURPLE)
+            return
+        save_json(
+            "membership",
+            {"name": mem_name.value, "email": mem_email.value, "phone": mem_phone.value},
+        )
+        mem_name.value, mem_email.value, mem_phone.value = ""
+        notify("Membership application submitted!", COLOR_GREEN)
+        rebuild_ui()
+
+    def submit_testimony(e):
+        if not test_name.value or not country_of_residence.value or not test_email.value or not testimonies.value:
+            notify("Please fill in the details below and we will praise and thank God together")
+            return
+        save_json(
+            "testimonies",
+            {
+                "name": test_name.value, 
+                "country": country_of_residence.value, 
+                "email": test_email.value, 
+                "testimonies": testimonies.value
+            }
+        )
+        test_name.value, country_of_residence.value, test_email.value, testimonies.value=""
+        notify("Your testimony(testimonies) have been submitted")
+        rebuild_ui()
+
+    def submit_volunteer(e):
+        if not vol_name.value:
+            notify("Please provide your name", COLOR_PURPLE)
+            return
+        save_json("volunteer", {"name": vol_name.value, "department": vol_dept.value})
+        vol_name.value = ""
+        notify("Volunteer Registration submitted!", COLOR_GREEN)
+        rebuild_ui()
+
+    def submit_contact(e):
+        if not all([contact_name.value, contact_email.value, contact_msg.value]):
+            notify("Please complete all contact fields.", COLOR_PURPLE)
+            return
+
+        contact_name.value, contact_email.value, contact_msg.value = ""
+        notify("Message sent directly to the pastoral team!", COLOR_BLUE)
+
+    def submit_announcement(e):
+        if not anc_title.value or not anc_content.value:
+            notify("Please fill in both the title and content!", COLOR_PURPLE)
+            return
+
+        save_json("announcements", {"title": anc_title.value, "content": anc_content.value})
+        anc_title.value, anc_content.value = ""
+        notify("Announcement posted successfully!", COLOR_GREEN)
+        rebuild_ui()
+
+    # --- PERSISTENT DASHBOARD CONTROLS ---
     summary_text = ft.Text("", size=13, color=COLOR_DARK_TEXT)
     prayer_list_view = ft.ListView(spacing=10, padding=10)
     membership_list_view = ft.ListView(spacing=10, padding=10)
@@ -292,8 +269,7 @@ def main(page: ft.Page):
                 border_color=COLOR_BLUE,
                 width=320
             )
-    
-            
+        
         def close_edit(e=None):
             edit_dialog.open = False
             page.update()
@@ -316,7 +292,6 @@ def main(page: ft.Page):
                 ft.Button("Save Changes", bgcolor=COLOR_GREEN, color=COLOR_WHITE, on_click=save_changes)
             ]
         )
-    
         edit_dialog.open = True
         page.show_dialog(edit_dialog)
     
@@ -337,7 +312,6 @@ def main(page: ft.Page):
             )
             for key, val in record.items()
         ]
-    
         return ft.Container(
             content=ft.Column([
                 ft.Row([
@@ -375,11 +349,58 @@ def main(page: ft.Page):
     
         #every word must appear somewhere in the record  
         return all(token in combine_text for token in tokens)
-    
+
+    def clear_search(e):
+        nonlocal search_query
+        search_query = ""
+        search_box.value = ""
+        refresh_dashboard_results()
+        page.update()
+
+    def refresh_dashboard_results():
+        datasets =[
+            ("prayer", "Prayer request", prayer_list_view, prayer_tab),
+            ("membership", "Membership Application", membership_list_view, membership_tab),
+            ("testimonies", "Testimony", testimonies_list_view, testimony_tab),
+            ("volunteer", "Volunteer Signup", volunteer_list_view, volunteer_tab)
+        ]
+
+        empty_msg = (
+            f"No matching records for '{search_query.strip()}'"
+            if search_query.strip()
+            else "No records found"
+        )
+
+        total_matches = 0
+        total_records = 0
+
+        for key, label, list_view, tab in datasets:
+            records = load_json(key)
+            total_records += len(records)
+            filtered = [(idx, rec) for idx, rec in enumerate(records) if search_record(rec, search_query)]
+            total_matches += len(filtered)
+
+
+            list_view.controls = [
+                format_record_card(f"{label} #{idx + 1}", rec, key, idx)
+                for idx, rec in filtered
+            ] or [ft.Text(empty_msg, color=COLOR_DARK_TEXT)]
+
+            tab_title = "Testimonies" if label == "Testimony" else f"{label}s"
+            tab.label = f"{tab_title} ({len(filtered)})"
+
+        summary_text.value = f"Showing {total_matches} of {total_records} total records"
+        search_box.suffix_icon = (
+            ft.IconButton(icon=ft.Icons.CLEAR, tooltip="Clear search", on_click=clear_search)
+            if search_query
+            else None
+        )
+       
     def on_search_change(e):
         nonlocal search_query
         search_query = e.control.value or ""
-        rebuild_ui()
+        refresh_dashboard_results()
+        page.update()
 
     search_box = ft.TextField(
         value="",
@@ -391,87 +412,25 @@ def main(page: ft.Page):
         expand=True,
     )
 
-    def refresh_dashboard_results():
-        prayer_data = load_json("prayer")
-        mem_data = load_json("membership")
-        vol_data = load_json("volunteer")
-        testimony_data = load_json("testimonies")
-            
-        filtered_prayers = [(idx, p) for idx, p in enumerate(prayer_data) if search_record(p, search_query)]
-        filtered_members = [(idx, m) for idx, m in enumerate(mem_data) if search_record(m, search_query)]
-        filtered_volunteers = [(idx, v) for idx, v in enumerate(vol_data) if search_record(v, search_query)]
-        filtered_testimonies = [(idx, t) for idx, t in enumerate(testimony_data) if search_record(t, search_query)]
-
-        empty_msg =(
-                f"No matching records for '{search_query.strip()}'"
-                if search_query.strip()
-                else "No records found"
-            )  
-
-        prayer_list_view.controls = [
-            format_record_card(
-                title=f"Prayer Requests {idx + 1}",
-                record=p,
-                file_key="prayer",
-                index=idx
-            )
-            for idx, p in filtered_prayers
-        ] or [ft.Text(empty_msg, color=COLOR_DARK_TEXT)]
-
-        membership_list_view.controls = [
-            format_record_card(
-                title=f"Membership Application {idx + 1}",
-                record=m,
-                file_key="membership",
-                index=idx
-            )
-            for idx, m in filtered_members
-        ] or [ft.Text(empty_msg, color=COLOR_DARK_TEXT)]
-
-        testimonies_list_view.controls = [
-            format_record_card(
-                title=f"Testimonies {idx +1}",
-                record=t,
-                file_key="testimonies",
-                index=idx
-            )
-            for idx, t in filtered_testimonies
-        ] or [ft.Text(empty_msg, color=COLOR_DARK_TEXT)]
-
-        volunteer_list_view.controls = [
-            format_record_card(
-                title=f"Volunteer Signup {idx + 1}",
-                record=v,
-                file_key="volunteer",
-                index=idx
-            )
-            for idx, v in filtered_volunteers
-        ] or [ft.Text(empty_msg, color=COLOR_DARK_TEXT)]
-
-        prayer_tab.label = f"Prayer Requests ({len(filtered_prayers)})"
-        membership_tab.label = f"Membership ({len(filtered_members)})"
-        volunteer_tab.label =f"Volunteers ({len(filtered_volunteers)})"
-        testimony_tab.label=f"Testimonies ({len(filtered_testimonies)})"
-
-        total_matches = len(filtered_prayers)  + len(filtered_volunteers) + len(filtered_members) + len(filtered_testimonies)
-        total_records = len(prayer_data) + len(mem_data) + len(vol_data) + len(testimony_data)
-        summary_text.value = f"Showing {total_matches} of {total_records} total records"
-            
-        search_box.suffix_icon = (
-            ft.IconButton(
-                icon=ft.Icons.CLEAR,
-                tooltip="Clear search",
-                on_click=clear_search,
-            )
-            if search_query
-            else None
-        )    
-    
-    def clear_search(e):
-        nonlocal search_query
-        search_query = ""
-        rebuild_ui()
-
+    def event_card(title, schedule, bgcolor):
+        return ft.Container(
+            content=ft.Column([
+                ft.Image(
+                    src="anc.png",
+                    height=220,
+                    width=float('inf'),
+                    fit=ft.BoxFit.COVER,
+                    border_radius=6,
+                ),
+                ft.Text(title, weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
+                ft.Text(schedule, color=COLOR_GOLD)
+            ]),
+            bgcolor=bgcolor,
+            padding=15,
+            border_radius=8,
+            expand=True
+        )
+        
     # --- VIEWS ---
     def dashboard_view():
         if not is_minister:
@@ -482,7 +441,7 @@ def main(page: ft.Page):
         refresh_dashboard_results()
     
         dashboard_tabs = ft.Tabs(
-            length=3,
+            length=4,
             selected_index=0,
             content=ft.Column(
                 [
@@ -510,9 +469,7 @@ def main(page: ft.Page):
         return ft.ListView(
             [
                 ft.Text("Minister Data Dashboard", size=22, weight=ft.FontWeight.BOLD, color=COLOR_BLUE),
-                ft.Row(
-                    [search_box], alignment=ft.MainAxisAlignment.START
-                ),
+                ft.Row([search_box]),
                 summary_text,
                 dashboard_tabs,
             ],
@@ -520,10 +477,9 @@ def main(page: ft.Page):
             spacing=15,
         )
     
-
     def get_home_view():
         home_tabs = ft.Tabs(
-            length=3,
+            length=4,
             selected_index=0,
             width=700,
             content=ft.Column(
@@ -549,10 +505,7 @@ def main(page: ft.Page):
                                     prayer_email,
                                     prayer_req,
                                     ft.Button(
-                                        "Submit Prayer Request",
-                                        bgcolor=COLOR_GREEN,
-                                        color=COLOR_WHITE,
-                                        on_click=submit_prayer,
+                                        "Submit Prayer Request", bgcolor=COLOR_GREEN, color=COLOR_WHITE, on_click=submit_prayer
                                     ),
                                 ]),
                                 padding=15,
@@ -563,10 +516,7 @@ def main(page: ft.Page):
                                     mem_email,
                                     mem_phone,
                                     ft.Button(
-                                        "Submit Application",
-                                        bgcolor=COLOR_GREEN,
-                                        color=COLOR_WHITE,
-                                        on_click=submit_membership,
+                                        "Submit Application",  bgcolor=COLOR_GREEN, color=COLOR_WHITE, on_click=submit_membership
                                     ),
                                 ]),
                                 padding=15,
@@ -578,10 +528,7 @@ def main(page: ft.Page):
                                     test_email,
                                     testimonies,
                                     ft.Button(
-                                        "Submit Testimony",
-                                        bgcolor=COLOR_GREEN,
-                                        color=COLOR_WHITE,
-                                        on_click=submit_testimony,
+                                        "Submit Testimony", bgcolor=COLOR_GREEN, color=COLOR_WHITE, on_click=submit_testimony
                                     ),
                                 ]),
                                 padding=15
@@ -591,10 +538,7 @@ def main(page: ft.Page):
                                     vol_name,
                                     vol_dept,
                                     ft.Button(
-                                        "Sign Up to Serve",
-                                        bgcolor=COLOR_GREEN,
-                                        color=COLOR_WHITE,
-                                        on_click=submit_volunteer,
+                                        "Sign Up to Serve", bgcolor=COLOR_GREEN, color=COLOR_WHITE, on_click=submit_volunteer
                                     ),
                                 ]),
                                 padding=15,
@@ -610,18 +554,8 @@ def main(page: ft.Page):
                 ft.Container(
                     content=ft.Column(
                         [
-                            ft.Text(
-                                "Welcome to Miracles Church of God",
-                                size=26,
-                                weight=ft.FontWeight.BOLD,
-                                color=COLOR_GOLD,
-                            ),
-                            ft.Text(
-                                "Being Good, Doing Good",
-                                size=16,
-                                weight=ft.FontWeight.BOLD,
-                                color=COLOR_WHITE,
-                            ),
+                            ft.Text("Welcome to Miracles Church of God", size=26, weight=ft.FontWeight.BOLD, color=COLOR_GOLD),
+                            ft.Text("Being Good, Doing Good", size=16, weight=ft.FontWeight.BOLD, color=COLOR_WHITE)
                         ],
                         alignment=ft.MainAxisAlignment.CENTER,
                     ),
@@ -631,47 +565,13 @@ def main(page: ft.Page):
                 ),
                 ft.Text("Upcoming Events", size=18, weight=ft.FontWeight.BOLD, color=COLOR_PURPLE),
                 ft.Row([
-                    ft.Container(
-                        content=ft.Column([
-                            ft.Image(
-                                src="assets/anc.png",
-                                height=120,
-                                width=float("inf"),
-                                fit=ft.BoxFit.COVER,
-                                border_radius=6
-                            ),
-                            ft.Text("Sunday Worship", weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
-                            ft.Text("Every Sunday at 10:00 A.M.", color=COLOR_GOLD),
-                        ]),
-                        bgcolor=COLOR_PURPLE,
-                        padding=15,
-                        border_radius=8,
-                        expand=True,
-                    ),
-                    ft.Container(
-                        content=ft.Column([
-                            ft.Image(
-                                src="assets/anc.png",
-                                height=120,
-                                width=float("inf"),
-                                fit=ft.BoxFit.COVER,
-                                border_radius=6
-                            ),
-                            ft.Text("Midweek Bible Study", weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
-                            ft.Text("Wednesdays at 7:00 P.M.", color=COLOR_GOLD),
-                        ]),
-                        bgcolor=COLOR_BLUE,
-                        padding=15,
-                        border_radius=8,
-                        expand=True,
-                    ),
+                    event_card("Sunday Worship", "Every Sunday at 10:00 A.M.", COLOR_PURPLE),
+                    event_card("Midweek Bible Study", "Wednesdays at 7:00 P.M.", COLOR_BLUE),    
                 ]),
                 ft.Divider(color=COLOR_GOLD, height=2),
                 ft.Text("Important Information", size=20, weight=ft.FontWeight.BOLD, color=COLOR_PURPLE),
                 ft.Container(
-                    content=ft.Text(
-                        "Online streaming is active on all our social platforms", color=COLOR_DARK_TEXT
-                    ),
+                    content=ft.Text("Online streaming is active on all our social platforms", color=COLOR_DARK_TEXT),
                     border=ft.Border.all(2, COLOR_GOLD),
                     padding=12,
                     border_radius=6,
@@ -699,14 +599,8 @@ def main(page: ft.Page):
                 ft.Text("Pastoral Leadership", size=18, weight=ft.FontWeight.BOLD, color=COLOR_BLUE),
                 ft.Row(
                     [
-                        ft.Column([
-                            ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=60, color=COLOR_GOLD),
-                            ft.Text("Senior Pastor", color=COLOR_DARK_TEXT),
-                        ]),
-                        ft.Column([
-                            ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=60, color=COLOR_GOLD),
-                            ft.Text("Associate Pastor", color=COLOR_DARK_TEXT),
-                        ]),
+                        ft.Column([ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=60, color=COLOR_GOLD), ft.Text("Senior Pastor", color=COLOR_DARK_TEXT)]),
+                        ft.Column([ft.Icon(ft.Icons.ACCOUNT_CIRCLE, size=60, color=COLOR_GOLD), ft.Text("Associate Pastor", color=COLOR_DARK_TEXT),]),
                     ],
                     spacing=40,
                 ),
@@ -788,29 +682,23 @@ def main(page: ft.Page):
         page.controls.clear()
 
         dest_specs = [
-            (ft.Icons.HOME, ft.Icons.HOME, "Home"),
-            (ft.Icons.INFO, ft.Icons.INFO, "About"),
-            (ft.Icons.EMAIL, ft.Icons.EMAIL, "Contact Us"),
-            (ft.Icons.CAMPAIGN, ft.Icons.CAMPAIGN, "Announcements")
+            (ft.Icons.HOME, "Home"),
+            (ft.Icons.INFO, "About"),
+            (ft.Icons.EMAIL, "Contact Us"),
+            (ft.Icons.CAMPAIGN, "Announcements")
         ]
         if is_minister:
-            dest_specs.append((ft.Icons.DASHBOARD, ft.Icons.DASHBOARD, "Dashboard"))
+            dest_specs.append((ft.Icons.DASHBOARD, "Dashboard"))
 
         active_idx = current_tab if 0 <= current_tab < len(dest_specs) else 0
 
         nav_items = [
             ft.NavigationRailDestination(
-                icon=ft.Icon(
-                    icon_data,
-                    color=COLOR_PURPLE if idx == active_idx else COLOR_BLUE
-                ),
-                selected_icon=ft.Icon(
-                    selected_icon_data,
-                    color=COLOR_DARK_TEXT,
-                ),
+                icon=ft.Icon(icon_data, color=COLOR_PURPLE if idx == active_idx else COLOR_BLUE),
+                selected_icon=ft.Icon(icon_data, color=COLOR_DARK_TEXT,),
                 label=label
             )
-            for idx, (icon_data, selected_icon_data, label) in enumerate(dest_specs)
+            for idx, (icon_data, label) in enumerate(dest_specs)
         ]
 
         rail = ft.NavigationRail(
@@ -822,16 +710,8 @@ def main(page: ft.Page):
             indicator_color=COLOR_GOLD,
             use_indicator=True,
             indicator_shape=ft.RoundedRectangleBorder(radius=12),
-            selected_label_text_style=ft.TextStyle(
-                color=COLOR_DARK_TEXT,
-                weight=ft.FontWeight.BOLD,
-                size=15
-            ),
-            unselected_label_text_style=ft.TextStyle(
-                color=COLOR_DARK_TEXT,
-                weight=ft.FontWeight.NORMAL,
-                size=14
-            )
+            selected_label_text_style=ft.TextStyle(color=COLOR_DARK_TEXT, weight=ft.FontWeight.BOLD, size=15),
+            unselected_label_text_style=ft.TextStyle(color=COLOR_DARK_TEXT, weight=ft.FontWeight.NORMAL, size=14)
         )
 
         views = [get_home_view(), get_about_view(), get_contact_view(), get_announcement_view()]
@@ -847,10 +727,7 @@ def main(page: ft.Page):
                 "Minister Login",        
                 bgcolor=COLOR_GOLD,
                 color=COLOR_DARK_TEXT,
-                style=ft.ButtonStyle(
-                    shape=ft.RoundedRectangleBorder(radius=8),
-                    padding=8,
-                ),
+                style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8), padding=8),
                 on_click=open_login,
             )
         )
@@ -860,12 +737,7 @@ def main(page: ft.Page):
                 [
                     ft.Row([
                         ft.Icon(ft.Icons.CHURCH, size=30, color=ft.Colors.WHITE),
-                        ft.Text(
-                            "Miracles Church of God",
-                            size=20,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.WHITE,
-                        ),
+                        ft.Text("Miracles Church of God", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
                     ]),
                     action_button,
                 ],
@@ -887,4 +759,4 @@ def main(page: ft.Page):
 
 
 # Launch in browser mode or desktop mode
-ft.run(main, view=ft.AppView.WEB_BROWSER)
+ft.run(main, view=ft.AppView.WEB_BROWSER, assets_dir="assets")
