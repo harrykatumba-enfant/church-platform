@@ -137,11 +137,13 @@ def main(page: ft.Page):
         page.show_dialog(login_dialog)
 
     def submit_prayer(e):
-        if not prayer_name.value or not prayer_req.value:
+        if not prayer_name.value or not prayer_country.value or not prayer_email.value or not prayer_req.value:
             notify("Please fill in the fields", COLOR_PURPLE)
             return
         save_json("prayer", {"name": prayer_name.value, "request": prayer_req.value})
         prayer_name.value = ""
+        prayer_country.value = ""
+        prayer_email.value = ""
         prayer_req.value = ""
         notify("Prayer request submitted successfully!", COLOR_GREEN)
         rebuild_ui()
@@ -175,7 +177,7 @@ def main(page: ft.Page):
 
         notify("Your testimony(testimonies) have been submitted")
         rebuild_ui()
-        
+
     def submit_volunteer(e):
         if not vol_name.value:
             notify("Please provide your name", COLOR_PURPLE)
@@ -208,6 +210,8 @@ def main(page: ft.Page):
 
     # --- FORM INPUT ---
     prayer_name = ft.TextField(label="Full Name", border_color=COLOR_BLUE)
+    prayer_country = ft.TextField(label="Country of Residence", border_color=COLOR_BLUE)
+    prayer_email = ft.TextField(label="Email Address", border_color=COLOR_BLUE)
     prayer_req = ft.TextField(
         label="Prayer Request",
         multiline=True,
@@ -243,6 +247,17 @@ def main(page: ft.Page):
         border_color=COLOR_PURPLE,
     )
 
+    test_name = ft.TextField(label="Name", border_color=COLOR_BLUE)
+    country_of_residence = ft.TextField(label="Country of Residence", border_color=COLOR_BLUE)
+    test_email = ft.TextField(label="Email Address", border_color=COLOR_BLUE)
+    testimonies = ft.TextField(
+        label="Your Testimonies",
+        multiline=True,
+        min_lines=4,
+        max_lines=6,
+        border_color=COLOR_PURPLE
+    )
+
     anc_title = ft.TextField(label="Announcement Title", border_color=COLOR_GOLD)
     anc_content = ft.TextField(
         label="Details",
@@ -256,9 +271,11 @@ def main(page: ft.Page):
     summary_text = ft.Text("", size=13, color=COLOR_DARK_TEXT)
     prayer_list_view = ft.ListView(spacing=10, padding=10)
     membership_list_view = ft.ListView(spacing=10, padding=10)
+    testimonies_list_view = ft.ListView(spacing=10, padding=10)
     volunteer_list_view = ft.ListView(spacing=10, padding=10)
     prayer_tab = ft.Tab(label="Prayer Requests (0)")
     membership_tab = ft.Tab(label="Memberships (0)")
+    testimony_tab = ft.Tab(label="Testimonies (0)")
     volunteer_tab = ft.Tab(label="Volunteers (0)")
 
     def open_edit_dialog(file_key:str, index:int, record: dict):
@@ -377,10 +394,12 @@ def main(page: ft.Page):
         prayer_data = load_json("prayer")
         mem_data = load_json("membership")
         vol_data = load_json("volunteer")
+        testimony_data = load_json("testimonies")
             
         filtered_prayers = [(idx, p) for idx, p in enumerate(prayer_data) if search_record(p, search_query)]
         filtered_members = [(idx, m) for idx, m in enumerate(mem_data) if search_record(m, search_query)]
         filtered_volunteers = [(idx, v) for idx, v in enumerate(vol_data) if search_record(v, search_query)]
+        filtered_testimonies = [(idx, t) for idx, t in enumerate(testimony_data) if search_record(t, search_query)]
 
         empty_msg =(
                 f"No matching records for '{search_query.strip()}'"
@@ -407,7 +426,17 @@ def main(page: ft.Page):
             )
             for idx, m in filtered_members
         ] or [ft.Text(empty_msg, color=COLOR_DARK_TEXT)]
-            
+
+        testimonies_list_view.controls = [
+            format_record_card(
+                title=f"Testimonies {idx +1}",
+                record=t,
+                file_key="testimonies",
+                index=idx
+            )
+            for idx, t in filtered_testimonies
+        ] or [ft.Text(empty_msg, color=COLOR_DARK_TEXT)]
+
         volunteer_list_view.controls = [
             format_record_card(
                 title=f"Volunteer Signup {idx + 1}",
@@ -420,10 +449,11 @@ def main(page: ft.Page):
 
         prayer_tab.label = f"Prayer Requests ({len(filtered_prayers)})"
         membership_tab.label = f"Membership ({len(filtered_members)})"
-        volunteer_tab.label =f"Voluntters ({len(filtered_volunteers)})"
+        volunteer_tab.label =f"Volunteers ({len(filtered_volunteers)})"
+        testimony_tab.label=f"Testimonies ({len(filtered_testimonies)})"
 
-        total_matches = len(filtered_prayers)  + len(filtered_volunteers) + len(filtered_members)
-        total_records = len(prayer_data) + len(mem_data) + len(vol_data)
+        total_matches = len(filtered_prayers)  + len(filtered_volunteers) + len(filtered_members) + len(filtered_testimonies)
+        total_records = len(prayer_data) + len(mem_data) + len(vol_data) + len(testimony_data)
         summary_text.value = f"Showing {total_matches} of {total_records} total records"
             
         search_box.suffix_icon = (
@@ -460,7 +490,7 @@ def main(page: ft.Page):
                         label_color=COLOR_PURPLE,
                         unselected_label_color=COLOR_BLUE,
                         tabs=[
-                            prayer_tab, membership_tab, volunteer_tab
+                            prayer_tab, membership_tab, testimony_tab, volunteer_tab
                         ],
                     ),
                     ft.TabBarView(
@@ -468,6 +498,7 @@ def main(page: ft.Page):
                         controls=[
                            prayer_list_view,
                            membership_list_view,
+                           testimonies_list_view,
                            volunteer_list_view
                         ],
                     ),
@@ -503,11 +534,12 @@ def main(page: ft.Page):
                         tabs=[
                             ft.Tab(label="Prayer Request"),
                             ft.Tab(label="Church Membership"),
+                            ft.Tab(label="Testimonies"),
                             ft.Tab(label="Volunteer Signup"),
                         ],
                     ),
                     ft.TabBarView(
-                        height=260,
+                        height=560,
                         controls=[
                             ft.Container(
                                 content=ft.Column([
@@ -535,6 +567,21 @@ def main(page: ft.Page):
                                     ),
                                 ]),
                                 padding=15,
+                            ),
+                            ft.Container(
+                                content=ft.Column([
+                                    test_name,
+                                    country_of_residence,
+                                    test_email,
+                                    testimonies,
+                                    ft.Button(
+                                        "Submit Testimony",
+                                        bgcolor=COLOR_GREEN,
+                                        color=COLOR_WHITE,
+                                        on_click=submit_testimony,
+                                    ),
+                                ]),
+                                padding=15
                             ),
                             ft.Container(
                                 content=ft.Column([
