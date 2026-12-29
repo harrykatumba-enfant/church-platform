@@ -633,6 +633,13 @@ def main(page: ft.Page):
                 ft.Row([
                     ft.Container(
                         content=ft.Column([
+                            ft.Image(
+                                src="assets/anc.png",
+                                height=120,
+                                width=float("inf"),
+                                fit=ft.BoxFit.COVER,
+                                border_radius=6
+                            ),
                             ft.Text("Sunday Worship", weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
                             ft.Text("Every Sunday at 10:00 A.M.", color=COLOR_GOLD),
                         ]),
@@ -643,6 +650,13 @@ def main(page: ft.Page):
                     ),
                     ft.Container(
                         content=ft.Column([
+                            ft.Image(
+                                src="assets/anc.png",
+                                height=120,
+                                width=float("inf"),
+                                fit=ft.BoxFit.COVER,
+                                border_radius=6
+                            ),
                             ft.Text("Midweek Bible Study", weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
                             ft.Text("Wednesdays at 7:00 P.M.", color=COLOR_GOLD),
                         ]),
