@@ -297,6 +297,7 @@ def main(page: ft.Page):
         def close_edit(e=None):
             edit_dialog.open = False
             page.update()
+        
     
         def save_changes(e):
             updated = {k:tf.value for k, tf in field_inputs.items()}
@@ -544,6 +545,8 @@ def main(page: ft.Page):
                             ft.Container(
                                 content=ft.Column([
                                     prayer_name,
+                                    prayer_country,
+                                    prayer_email,
                                     prayer_req,
                                     ft.Button(
                                         "Submit Prayer Request",
@@ -758,7 +761,6 @@ def main(page: ft.Page):
                         border_radius=8,
                     )
                 )
-
         return ft.ListView(controls, expand=True, spacing=15)
 
 
@@ -771,15 +773,31 @@ def main(page: ft.Page):
     def rebuild_ui():
         page.controls.clear()
 
-        nav_items = [
-            ft.NavigationRailDestination(icon=ft.Icons.HOME, label="Home"),
-            ft.NavigationRailDestination(icon=ft.Icons.INFO, label="About"),
-            ft.NavigationRailDestination(icon=ft.Icons.EMAIL, label="Contact Us"),
-            ft.NavigationRailDestination(icon=ft.Icons.CAMPAIGN, label="Announcements"),
+        dest_specs = [
+            (ft.Icons.HOME, ft.Icons.HOME, "Home"),
+            (ft.Icons.INFO, ft.Icons.INFO, "About"),
+            (ft.Icons.EMAIL, ft.Icons.EMAIL, "Contact Us"),
+            (ft.Icons.CAMPAIGN, ft.Icons.CAMPAIGN, "Announcements")
         ]
-
         if is_minister:
-            nav_items.append(ft.NavigationRailDestination(icon=ft.Icons.DASHBOARD, label="Dashboard"))
+            dest_specs.append((ft.Icons.DASHBOARD, ft.Icons.DASHBOARD, "Dashboard"))
+
+        active_idx = current_tab if 0 <= current_tab < len(dest_specs) else 0
+
+        nav_items = [
+            ft.NavigationRailDestination(
+                icon=ft.Icon(
+                    icon_data,
+                    color=COLOR_PURPLE if idx == active_idx else COLOR_BLUE
+                ),
+                selected_icon=ft.Icon(
+                    selected_icon_data,
+                    color=COLOR_DARK_TEXT,
+                ),
+                label=label
+            )
+            for idx, (icon_data, selected_icon_data, label) in enumerate(dest_specs)
+        ]
 
         rail = ft.NavigationRail(
             selected_index=current_tab if current_tab < len(nav_items) else 0,
@@ -788,13 +806,25 @@ def main(page: ft.Page):
             on_change=navigate,
             bgcolor=COLOR_WHITE,
             indicator_color=COLOR_GOLD,
+            use_indicator=True,
+            indicator_shape=ft.RoundedRectangleBorder(radius=12),
+            selected_label_text_style=ft.TextStyle(
+                color=COLOR_DARK_TEXT,
+                weight=ft.FontWeight.BOLD,
+                size=15
+            ),
+            unselected_label_text_style=ft.TextStyle(
+                color=COLOR_DARK_TEXT,
+                weight=ft.FontWeight.NORMAL,
+                size=14
+            )
         )
 
         views = [get_home_view(), get_about_view(), get_contact_view(), get_announcement_view()]
         if is_minister:
             views.append(dashboard_view())
 
-        active_content = views[current_tab] if current_tab < len(views) else views[0]
+        active_content = views[active_idx]
 
         action_button = (
             ft.Button("Logout Minister", on_click=perform_logout)
